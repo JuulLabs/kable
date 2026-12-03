@@ -1,13 +1,14 @@
 [versions]
 agp = "9.5.3"
-android-compile = "37"
+android-compile-major = "37"
+android-compile-minor = "2"
 android-min = "21"
 android-target = "33"
 compose = "1.12.2"
 coroutines = "1.11.0"
 jna = "5.19.1"
 jvm-toolchain = "17"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 krayon = "0.24.0"
 voyager = "2.2.21-1.10.3"
 
