@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "com.juul.sensortag.android"
-        minSdk = 23
+        minSdk = 24
         targetSdk = libs.versions.android.target.get().toInt()
         versionCode = 1
         versionName = "1.0"
