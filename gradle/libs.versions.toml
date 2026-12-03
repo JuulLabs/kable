@@ -1,13 +1,14 @@
 [versions]
 agp = "9.5.3"
-android-compile = "37"
+android-compile-major = "37"
+android-compile-minor = "2"
 android-min = "21"
 android-target = "33"
 compose = "1.13.0"
 coroutines = "1.11.0"
 jna = "5.19.1"
 jvm-toolchain = "17"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 krayon = "0.24.0"
 voyager = "2.2.21-1.10.3"
 
@@ -38,7 +39,7 @@ krayon-compose = { module = "com.juul.krayon:compose", version.ref = "krayon" }
 krayon-scale = { module = "com.juul.krayon:scale", version.ref = "krayon" }
 krayon-selection = { module = "com.juul.krayon:selection", version.ref = "krayon" }
 krayon-shape = { module = "com.juul.krayon:shape", version.ref = "krayon" }
-mockk = { module = "io.mockk:mockk", version = "1.14.12" }
+mockk = { module = "io.mockk:mockk", version = "1.14.13" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.17" }
 serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version = "1.13.0" }
 tomlkt = { module = "net.peanuuutz.tomlkt:tomlkt", version = "0.5.0" }
