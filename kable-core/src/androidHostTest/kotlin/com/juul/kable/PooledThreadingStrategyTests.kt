@@ -10,7 +10,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Build.VERSION_CODES.M])
+@Config(sdk = [Build.VERSION_CODES.N])
 class PooledThreadingStrategyTests {
 
     @Test
