@@ -300,11 +300,9 @@ On Android targets, additional configuration options are available (all configur
 ```kotlin
 val peripheral = Peripheral(advertisement) {
     autoConnectIf { false } // default
-    onServicesDiscovered {
-        requestMtu(...)
-    }
     transport = Transport.Le // default
     phy = Phy.Le1M // default
+    mtu = 517 // default
 }
 ```
 
@@ -615,7 +613,7 @@ Android Developers guide: [Bluetooth permissions]
 
 ### Gradle
 
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/com.juul.kable/kable-core/badge.svg)](https://maven-badges.herokuapp.com/maven-central/com.juul.kable/kable-core)
+[![Maven Central](https://img.shields.io/maven-central/v/com.juul.kable/kable-core)](https://central.sonatype.com/artifact/com.juul.kable/kable-core)
 
 Kable can be configured via Gradle Kotlin DSL as follows:
 
@@ -632,7 +630,7 @@ repositories {
 kotlin {
     androidTarget()
     js().browser()
-    macosX64()
+    macosArm64()
     iosX64()
     iosArm64()
     jvm()

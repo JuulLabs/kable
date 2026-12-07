@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.android.bcv.bridge)
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.dokka)
@@ -15,7 +16,11 @@ kotlin {
     jvmToolchain(libs.versions.jvm.toolchain.get().toInt())
 
     android {
-        compileSdk = libs.versions.android.compile.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compile.major.get().toInt()) {
+                minorApiLevel = libs.versions.android.compile.minor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.min.get().toInt()
         aarMetadata {
             minCompileSdk = libs.versions.android.min.get().toInt()
@@ -48,10 +53,9 @@ kotlin {
         iosSimulatorArm64()
         iosX64()
         macosArm64()
-        macosX64()
         watchosArm64()
-        watchosSimulatorArm64()
         watchosDeviceArm64()
+        watchosSimulatorArm64()
     }
 
     js().browser()
