@@ -277,7 +277,7 @@ internal class PeripheralDelegate(
     ) {
         logger.debug(error) {
             message = "didReadRSSI"
-            detail("rssi", didReadRSSI.stringValue)
+            if (error == null) detail("rssi", didReadRSSI.stringValue)
         }
         _response.sendBlocking(DidReadRssi(peripheral.identifier, didReadRSSI, error))
     }
