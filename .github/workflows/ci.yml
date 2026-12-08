@@ -8,6 +8,12 @@ on:
       - main
 
 jobs:
+  sdkmanrc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/validate-sdkman
+
   assemble-rust:
     permissions:
       contents: write
