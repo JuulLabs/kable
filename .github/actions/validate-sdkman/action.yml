@@ -1,0 +1,12 @@
+name: Validate SDKMAN
+description: Installs SDKMAN and verifies that the candidates specified in `.sdkmanrc` are available.
+
+runs:
+  using: composite
+  steps:
+    - run: curl -s "https://get.sdkman.io?ci=true&rcupdate=false" | bash
+      shell: bash
+    - run: |
+        source "$HOME/.sdkman/bin/sdkman-init.sh"
+        sdk env install
+      shell: bash
