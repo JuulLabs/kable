@@ -40,6 +40,15 @@ pub async fn scan(callbacks: Box<dyn ScanCallback>) -> CancellationHandle {
                             handle_event(&adapter, &*callbacks, id).await,
                         CentralEvent::DeviceUpdated(id) =>
                             handle_event(&adapter, &*callbacks, id).await,
+                        // BlueZ never emits `DeviceUpdated`: a known device's later advertisements
+                        // arrive only as these. CoreBluetooth and WinRT emit both, so they're skipped
+                        // there to avoid emitting each advertisement twice.
+                        #[cfg(target_os = "linux")]
+                        CentralEvent::RssiUpdate { id, .. }
+                        | CentralEvent::ManufacturerDataAdvertisement { id, .. }
+                        | CentralEvent::ServiceDataAdvertisement { id, .. }
+                        | CentralEvent::ServicesAdvertisement { id, .. } =>
+                            handle_event(&adapter, &*callbacks, id).await,
                         // The system stops scanning when the adapter powers off (e.g. computer
                         // goes to sleep or Bluetooth is toggled off) and does not resume it when
                         // the adapter powers back on. Restart scanning so that this scan resumes
