@@ -34,5 +34,6 @@ public fun Peripheral(
         builder.disconnectTimeout,
         builder.forceCharacteristicEqualityByUuid,
         builder.writeWithoutResponseTimeout,
+        builder.transportBridging,
     )
 }

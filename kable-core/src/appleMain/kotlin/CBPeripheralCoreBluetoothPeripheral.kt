@@ -59,6 +59,7 @@ internal class CBPeripheralCoreBluetoothPeripheral(
     private val disconnectTimeout: Duration,
     private val forceCharacteristicEqualityByUuid: Boolean,
     private val writeWithoutResponseTimeout: Duration,
+    private val transportBridging: Boolean,
 ) : BasePeripheral(cbPeripheral.identifier.toUuid()), CoreBluetoothPeripheral {
 
     private val central = CentralManager.Default
@@ -117,6 +118,9 @@ internal class CBPeripheralCoreBluetoothPeripheral(
     override val name: String?
         get() = cbPeripheral.name
 
+    private fun connectOptions(): Map<Any?, *>? =
+        if (transportBridging) transportBridgingConnectOptions() else null
+
     private suspend fun establishConnection(scope: CoroutineScope): CoroutineScope {
         central.checkBluetoothIsOn()
 
@@ -132,6 +136,7 @@ internal class CBPeripheralCoreBluetoothPeripheral(
                 _services,
                 disconnectTimeout,
                 logging,
+                connectOptions(),
             )
             suspendUntil<State.Connecting.Services>()
             discoverServices()
