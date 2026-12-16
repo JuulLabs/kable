@@ -107,7 +107,15 @@ public actual class PeripheralBuilder internal actual constructor() {
     /** Preferred transport for GATT connections to remote dual-mode devices. */
     public var transport: Transport = Transport.Le
 
-    /** Preferred PHY for connections to remote LE device. */
+    /**
+     * Preferred PHY for connections to remote LE device.
+     *
+     * Only applies while the connection is being established (and only on Android O (API 26) and
+     * newer, when not [auto connecting][autoConnectIf]). Android does not itself request a PHY
+     * change once connected, so the link may stay on LE 1M even when both sides support LE 2M.
+     * To request a PHY for an established connection, use
+     * [AndroidPeripheral.setPreferredPhy].
+     */
     public var phy: Phy = Phy.Le1M
 
     /**

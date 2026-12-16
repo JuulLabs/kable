@@ -346,6 +346,29 @@ while (peripheral.state.value !is Connected) {
 }
 ```
 
+#### PHY
+
+The `phy` configuration only applies while a connection is being established. Android does not request a PHY change
+once connected, so the link may remain on LE 1M even when both the Android device and the peripheral support LE 2M.
+
+On Android O (API 26) and newer, the PHY of an established connection can be requested (e.g. LE 2M for higher
+throughput) via `setPreferredPhy`, which suspends until the PHY update completes and returns the PHY in use:
+
+```kotlin
+peripheral.connect()
+
+val phy = withTimeoutOrNull(5.seconds) {
+    peripheral.setPreferredPhy(tx = Phy.Le2M, rx = Phy.Le2M)
+}
+```
+
+The remote peripheral may not support (or may reject) the requested PHY, in which case the returned PHY will differ from
+the requested one. As some Android Bluetooth stacks have been reported to not always deliver the PHY update callback,
+the call should be wrapped in a timeout.
+
+The most recently reported PHY (including peripheral initiated changes) is available via `peripheral.phy`, and can be
+read on demand via `peripheral.readPhy()`.
+
 ### JavaScript
 
 On JavaScript, rather than processing a stream of advertisements, a specific peripheral can be requested using the

@@ -63,6 +63,7 @@ class BluetoothDeviceTests {
                 state = MutableStateFlow(State.Disconnected()),
                 services = MutableStateFlow<List<PlatformDiscoveredService>?>(null),
                 mtu = MutableStateFlow<Int?>(null),
+                connectionPhy = MutableStateFlow<AndroidPeripheral.ConnectionPhy?>(null),
                 onCharacteristicChanged = MutableSharedFlow<ObservationEvent<ByteArray>>(),
                 logging = Logging(),
                 threadingStrategy = threadingStrategy,

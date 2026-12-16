@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothStatusCodes
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import kotlinx.coroutines.flow.StateFlow
 
@@ -99,6 +100,28 @@ public interface AndroidPeripheral : Peripheral {
     }
 
     /**
+     * Coding preference used when transmitting on [LE Coded PHY][Phy.LeCoded], as defined by
+     * Android's `PHY_OPTION_*` constants on [BluetoothDevice]. Has no effect on other PHYs.
+     */
+    public enum class PhyOptions {
+
+        /** No preferred coding (`PHY_OPTION_NO_PREFERRED`). */
+        NoPreferred,
+
+        /** Prefer S=2 coding (`PHY_OPTION_S2`). */
+        S2,
+
+        /** Prefer S=8 coding (`PHY_OPTION_S8`). */
+        S8,
+    }
+
+    /** Transmitter ([tx]) and receiver ([rx]) PHY in use by a connection. */
+    public data class ConnectionPhy(
+        val tx: Phy,
+        val rx: Phy,
+    )
+
+    /**
      * Get the type of the peripheral.
      *
      * Per [Making Android BLE work — part 1: Clearing the cache](https://medium.com/@martijn.van.welie/making-android-ble-work-part-1-a736dcd53b02#42d8),
@@ -168,6 +191,51 @@ public interface AndroidPeripheral : Peripheral {
      * negotiated.
      */
     public val mtu: StateFlow<Int?>
+
+    /**
+     * [StateFlow] of the most recently reported PHY of the connection. Updated upon a successful
+     * [setPreferredPhy] or [readPhy], or when the PHY changes (e.g. a change initiated by the
+     * peripheral). [StateFlow]'s `value` will be `null` until the PHY is reported.
+     */
+    @ExperimentalKableApi
+    public val phy: StateFlow<ConnectionPhy?>
+
+    /**
+     * Requests the preferred transmitter ([tx]) and receiver ([rx]) PHY for the current connection,
+     * e.g. [LE 2M][Phy.Le2M] for higher throughput. Suspends until the PHY update completes, and
+     * returns the PHY in use afterwards.
+     *
+     * The request is only a preference: the remote peripheral (or either Bluetooth controller) may
+     * not support, or may reject, the requested PHY, in which case the returned [ConnectionPhy]
+     * will differ from the requested one.
+     *
+     * Some Android Bluetooth stacks have been reported to not deliver a PHY update callback in
+     * some situations, so callers should wrap this call in a `withTimeout`. Other operations (e.g.
+     * reads and writes) are not blocked while waiting for the PHY update.
+     *
+     * @param options coding preference when [tx] or [rx] is [LE Coded][Phy.LeCoded].
+     * @throws NotConnectedException if invoked without an established [connection][connect].
+     * @throws GattStatusException if the PHY update failed.
+     */
+    @ExperimentalKableApi
+    @RequiresApi(Build.VERSION_CODES.O)
+    public suspend fun setPreferredPhy(
+        tx: Phy,
+        rx: Phy,
+        options: PhyOptions = PhyOptions.NoPreferred,
+    ): ConnectionPhy
+
+    /**
+     * Reads the transmitter and receiver PHY currently in use by the connection.
+     *
+     * Callers should wrap this call in a `withTimeout` (see [setPreferredPhy] for details).
+     *
+     * @throws NotConnectedException if invoked without an established [connection][connect].
+     * @throws GattStatusException if reading the PHY failed.
+     */
+    @ExperimentalKableApi
+    @RequiresApi(Build.VERSION_CODES.O)
+    public suspend fun readPhy(): ConnectionPhy
 
     /**
      * This is an internal API and may be removed from a future release. If you are using it, please

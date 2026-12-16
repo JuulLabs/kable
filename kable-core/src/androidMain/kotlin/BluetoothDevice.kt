@@ -12,6 +12,7 @@ import android.bluetooth.BluetoothGattCallback
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.juul.kable.AndroidPeripheral.ConnectionPhy
 import com.juul.kable.gatt.Callback
 import com.juul.kable.logs.Logging
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -33,12 +34,13 @@ internal fun BluetoothDevice.connect(
     state: MutableStateFlow<State>,
     services: MutableStateFlow<List<PlatformDiscoveredService>?>,
     mtu: MutableStateFlow<Int?>,
+    connectionPhy: MutableStateFlow<ConnectionPhy?>,
     onCharacteristicChanged: MutableSharedFlow<ObservationEvent<ByteArray>>,
     logging: Logging,
     threadingStrategy: ThreadingStrategy,
     disconnectTimeout: Duration,
 ): Connection {
-    val callback = Callback(state, mtu, onCharacteristicChanged, logging, address)
+    val callback = Callback(state, mtu, connectionPhy, onCharacteristicChanged, logging, address)
     val threading = threadingStrategy.acquire()
 
     val bluetoothGatt = try {

@@ -11,6 +11,7 @@ import android.bluetooth.BluetoothProfile.STATE_CONNECTED
 import android.bluetooth.BluetoothProfile.STATE_CONNECTING
 import android.bluetooth.BluetoothProfile.STATE_DISCONNECTED
 import android.bluetooth.BluetoothProfile.STATE_DISCONNECTING
+import com.juul.kable.AndroidPeripheral.ConnectionPhy
 import com.juul.kable.NotConnectedException
 import com.juul.kable.ObservationEvent
 import com.juul.kable.ObservationEvent.CharacteristicChange
@@ -25,6 +26,7 @@ import com.juul.kable.State.Disconnected.Status.PeripheralDisconnected
 import com.juul.kable.State.Disconnected.Status.Timeout
 import com.juul.kable.State.Disconnected.Status.Unknown
 import com.juul.kable.android.GattStatus
+import com.juul.kable.connectionPhyFrom
 import com.juul.kable.external.GATT_CONN_CANCEL
 import com.juul.kable.external.GATT_CONN_FAIL_ESTABLISH
 import com.juul.kable.external.GATT_CONN_L2C_FAILURE
@@ -53,6 +55,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class Callback(
     val state: MutableStateFlow<State>,
     private val mtu: MutableStateFlow<Int?>,
+    private val phy: MutableStateFlow<ConnectionPhy?>,
     private val onCharacteristicChanged: MutableSharedFlow<ObservationEvent<ByteArray>>,
     logging: Logging,
     macAddress: String,
@@ -64,19 +67,27 @@ internal class Callback(
     val onMtuChanged = Channel<OnMtuChanged>(CONFLATED)
     val onServiceChanged = Channel<OnServiceChanged>(CONFLATED)
 
+    // PHY callbacks have dedicated channels (rather than using `onResponse`) because PHY updates
+    // may be initiated by the remote peripheral (i.e. unsolicited), which would otherwise break the
+    // 1:1 request-to-response matching of `onResponse`.
+    val onPhyUpdate = Channel<OnPhyUpdate>(CONFLATED)
+    val onPhyRead = Channel<OnPhyRead>(CONFLATED)
+
     override fun onPhyUpdate(
         gatt: BluetoothGatt,
         txPhy: Int,
         rxPhy: Int,
         status: Int,
     ) {
+        val event = OnPhyUpdate(txPhy, rxPhy, GattStatus(status))
         logger.debug {
             message = "onPhyUpdate"
             detail("txPhy", txPhy)
             detail("rxPhy", rxPhy)
-            detail("status", status)
+            detail(event.status)
         }
-        // todo
+        onPhyUpdate.trySendOrLog(event)
+        if (status == GATT_SUCCESS) updatePhy(txPhy, rxPhy)
     }
 
     override fun onPhyRead(
@@ -85,13 +96,28 @@ internal class Callback(
         rxPhy: Int,
         status: Int,
     ) {
+        val event = OnPhyRead(txPhy, rxPhy, GattStatus(status))
         logger.debug {
             message = "onPhyRead"
             detail("txPhy", txPhy)
             detail("rxPhy", rxPhy)
-            detail("status", status)
+            detail(event.status)
         }
-        // todo
+        onPhyRead.trySendOrLog(event)
+        if (status == GATT_SUCCESS) updatePhy(txPhy, rxPhy)
+    }
+
+    private fun updatePhy(txPhy: Int, rxPhy: Int) {
+        val connectionPhy = connectionPhyFrom(txPhy, rxPhy)
+        if (connectionPhy == null) {
+            logger.warn {
+                message = "Unknown PHY"
+                detail("txPhy", txPhy)
+                detail("rxPhy", rxPhy)
+            }
+        } else {
+            phy.value = connectionPhy
+        }
     }
 
     override fun onConnectionStateChange(

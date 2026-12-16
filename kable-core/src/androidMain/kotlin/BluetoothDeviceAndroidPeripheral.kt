@@ -17,7 +17,10 @@ import android.bluetooth.BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE
 import android.bluetooth.BluetoothGattDescriptor.ENABLE_INDICATION_VALUE
 import android.bluetooth.BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
+import com.juul.kable.AndroidPeripheral.ConnectionPhy
+import com.juul.kable.AndroidPeripheral.PhyOptions
 import com.juul.kable.AndroidPeripheral.Priority
 import com.juul.kable.AndroidPeripheral.Type
 import com.juul.kable.State.Disconnected
@@ -66,7 +69,7 @@ internal class BluetoothDeviceAndroidPeripheral(
     @InternalKableApi override val bluetoothDevice: BluetoothDevice,
     private val autoConnectPredicate: () -> Boolean,
     private val transport: Transport,
-    private val phy: Phy,
+    private val connectPhy: Phy,
     private val desiredMtu: Int?,
     private val threadingStrategy: ThreadingStrategy,
     observationExceptionHandler: ObservationExceptionHandler,
@@ -100,6 +103,11 @@ internal class BluetoothDeviceAndroidPeripheral(
     private val _mtu = MutableStateFlow<Int?>(null)
     override val mtu = _mtu.asStateFlow()
 
+    private val _phy = MutableStateFlow<ConnectionPhy?>(null)
+
+    @ExperimentalKableApi
+    override val phy = _phy.asStateFlow()
+
     private val observers = Observers<ByteArray>(this, logging, false, observationExceptionHandler)
 
     private val connection = MutableStateFlow<Connection?>(null)
@@ -122,6 +130,7 @@ internal class BluetoothDeviceAndroidPeripheral(
 
         logger.info { message = "Connecting" }
         _state.value = State.Connecting.Bluetooth
+        _phy.value = null // PHY is per connection; clear any PHY reported by a previous connection.
 
         try {
             connection.value = bluetoothDevice.connect(
@@ -129,10 +138,11 @@ internal class BluetoothDeviceAndroidPeripheral(
                 applicationContext,
                 autoConnectPredicate(),
                 transport,
-                phy,
+                connectPhy,
                 _state,
                 _services,
                 _mtu,
+                _phy,
                 observers.characteristicChanges,
                 logging,
                 threadingStrategy,
@@ -214,6 +224,31 @@ internal class BluetoothDeviceAndroidPeripheral(
             detail("mtu", mtu)
         }
         connectionOrThrow().requestMtu(mtu)
+    }
+
+    @ExperimentalKableApi
+    @RequiresApi(Build.VERSION_CODES.O)
+    override suspend fun setPreferredPhy(
+        tx: Phy,
+        rx: Phy,
+        options: PhyOptions,
+    ): ConnectionPhy {
+        logger.debug {
+            message = "setPreferredPhy"
+            detail("tx", tx.name)
+            detail("rx", rx.name)
+            detail("options", options.name)
+        }
+        val response = connectionOrThrow().setPreferredPhy(tx.maskValue, rx.maskValue, options.intValue)
+        return connectionPhyOrThrow(response.txPhy, response.rxPhy)
+    }
+
+    @ExperimentalKableApi
+    @RequiresApi(Build.VERSION_CODES.O)
+    override suspend fun readPhy(): ConnectionPhy {
+        logger.debug { message = "readPhy" }
+        val response = connectionOrThrow().readPhy()
+        return connectionPhyOrThrow(response.txPhy, response.rxPhy)
     }
 
     override suspend fun write(
@@ -390,6 +425,9 @@ private val WriteType.intValue: Int
         WithResponse -> WRITE_TYPE_DEFAULT
         WithoutResponse -> WRITE_TYPE_NO_RESPONSE
     }
+
+private fun connectionPhyOrThrow(txPhy: Int, rxPhy: Int): ConnectionPhy =
+    connectionPhyFrom(txPhy, rxPhy) ?: throw InternalError("Unknown PHY (txPhy=$txPhy, rxPhy=$rxPhy)")
 
 private val Priority.intValue: Int
     get() = when (this) {

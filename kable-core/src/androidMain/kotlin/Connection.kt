@@ -3,12 +3,16 @@ package com.juul.kable
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGatt.GATT_SUCCESS
+import android.os.Build
 import android.os.Handler
+import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import com.juul.kable.State.Disconnected
 import com.juul.kable.android.GattStatus
 import com.juul.kable.coroutines.childSupervisor
 import com.juul.kable.gatt.Callback
+import com.juul.kable.gatt.OnPhyRead
+import com.juul.kable.gatt.OnPhyUpdate
 import com.juul.kable.gatt.Response
 import com.juul.kable.gatt.Response.OnServicesDiscovered
 import com.juul.kable.logs.Logger
@@ -23,6 +27,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,6 +107,7 @@ internal class Connection(
 
     private val dispatcher = connectionScope.coroutineContext + threading.dispatcher
     private val guard = Mutex()
+    private val phyGuard = Mutex()
 
     suspend fun discoverServices(retries: Int = 1) {
         logger.verbose { message = "Discovering services" }
@@ -211,6 +217,47 @@ internal class Connection(
             throw e.unwrapCancellationException()
         }
     }.also(::checkResponse).mtu
+
+    /**
+     * Requests the preferred PHY and suspends until the PHY update is reported.
+     *
+     * Unlike [execute] and [requestMtu], this does not hold [guard] while waiting: a PHY update is
+     * a link layer procedure (not a GATT operation), and the response may never arrive on some
+     * Android Bluetooth stacks, so GATT I/O should not be blocked by it. Instead, PHY requests are
+     * serialized with each other via [phyGuard].
+     *
+     * Because PHY updates may also be initiated by the remote peripheral, a stale update is
+     * discarded before making the request; an unsolicited update that races with the request may
+     * still be reported as its result (in which case it nonetheless reflects the current PHY).
+     *
+     * @throws GattStatusException if response has a non-`GATT_SUCCESS` status.
+     */
+    @RequiresApi(Build.VERSION_CODES.O)
+    suspend fun setPreferredPhy(txPhy: Int, rxPhy: Int, phyOptions: Int): OnPhyUpdate =
+        executePhy(callback.onPhyUpdate) { setPreferredPhy(txPhy, rxPhy, phyOptions) }
+
+    /**
+     * Reads the current PHY. See [setPreferredPhy] for details on how PHY requests are serialized.
+     *
+     * @throws GattStatusException if response has a non-`GATT_SUCCESS` status.
+     */
+    @RequiresApi(Build.VERSION_CODES.O)
+    suspend fun readPhy(): OnPhyRead =
+        executePhy(callback.onPhyRead) { readPhy() }
+
+    private suspend fun <T : Response> executePhy(
+        responses: ReceiveChannel<T>,
+        action: BluetoothGatt.() -> Unit,
+    ): T = phyGuard.withLock {
+        responses.tryReceive() // Discard stale (e.g. peripheral initiated) response.
+        try {
+            withContext(dispatcher) { gatt.action() }
+            connectionScope.async { responses.receive() }.await()
+        } catch (e: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            throw e.unwrapCancellationException()
+        }
+    }.also(::checkResponse)
 
     private suspend fun disconnect() {
         if (callback.state.value is Disconnected) return
