@@ -22,11 +22,13 @@ import kotlinx.coroutines.CoroutineStart.UNDISPATCHED
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -122,6 +125,26 @@ class ConnectionPhyTests {
         assertFalse(request.isCompleted)
 
         callback.onPhyUpdate(gatt, PHY_LE_2M, PHY_LE_2M, GATT_SUCCESS)
+        assertEquals(OnPhyUpdate(PHY_LE_2M, PHY_LE_2M, GattStatus(GATT_SUCCESS)), request.await())
+    }
+
+    @Test
+    fun setPreferredPhy_cancelledWhileAwaitingUpdate_doesNotConsumeNextUpdate() = runTest {
+        val connection = connection()
+
+        // e.g. caller gave up via `withTimeout` because the update never arrived.
+        val cancelled = async(start = UNDISPATCHED) {
+            connection.setPreferredPhy(PHY_LE_2M_MASK, PHY_LE_2M_MASK, PHY_OPTION_NO_PREFERRED)
+        }
+        cancelled.cancelAndJoin()
+
+        val request = async(start = UNDISPATCHED) {
+            connection.setPreferredPhy(PHY_LE_2M_MASK, PHY_LE_2M_MASK, PHY_OPTION_NO_PREFERRED)
+        }
+        callback.onPhyUpdate(gatt, PHY_LE_2M, PHY_LE_2M, GATT_SUCCESS)
+        runCurrent()
+
+        assertTrue(request.isCompleted)
         assertEquals(OnPhyUpdate(PHY_LE_2M, PHY_LE_2M, GattStatus(GATT_SUCCESS)), request.await())
     }
 

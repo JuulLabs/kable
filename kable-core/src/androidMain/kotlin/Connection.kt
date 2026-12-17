@@ -252,7 +252,15 @@ internal class Connection(
         responses.tryReceive() // Discard stale (e.g. peripheral initiated) response.
         try {
             withContext(dispatcher) { gatt.action() }
-            connectionScope.async { responses.receive() }.await()
+            // Received in `connectionScope` so that a disconnect fails the wait.
+            val response = connectionScope.async { responses.receive() }
+            try {
+                response.await()
+            } finally {
+                // Unlike `execute`, a cancelled caller (e.g. `withTimeout`) must not leave the receiver
+                // behind: it would consume (and discard) the response intended for the next request.
+                response.cancel()
+            }
         } catch (e: CancellationException) {
             currentCoroutineContext().ensureActive()
             throw e.unwrapCancellationException()
