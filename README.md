@@ -346,6 +346,23 @@ while (peripheral.state.value !is Connected) {
 }
 ```
 
+### Apple
+
+On Apple targets, additional configuration options are available (all configuration directives are optional):
+
+```kotlin
+val peripheral = Peripheral(advertisement) {
+    transportBridging = false // default
+}
+```
+
+#### `transportBridging`
+
+When `true`, the system brings up the classic Bluetooth profiles of the peripheral (e.g. HFP) once it is connected over
+Bluetooth Low Energy, per [`CBConnectPeripheralOptionEnableTransportBridgingKey`]. The peripheral must support
+Cross-Transport Key Derivation, so that pairing over Bluetooth Low Energy also gives the classic Bluetooth link key.
+Only supported on iOS, ignored on other Apple platforms.
+
 ### JavaScript
 
 On JavaScript, rather than processing a stream of advertisements, a specific peripheral can be requested using the
@@ -722,6 +739,7 @@ limitations under the License.
 [`advertisements`]: https://juullabs.github.io/kable/kable-core/com.juul.kable/-scanner/advertisements.html
 [`characteristicOf`]: https://juullabs.github.io/kable/kable-core/com.juul.kable/characteristic-of.html
 [`connectGatt`]: https://developer.android.com/reference/android/bluetooth/BluetoothDevice#connectGatt(android.content.Context,%20boolean,%20android.bluetooth.BluetoothGattCallback)
+[`CBConnectPeripheralOptionEnableTransportBridgingKey`]: https://developer.apple.com/documentation/corebluetooth/cbconnectperipheraloptionenabletransportbridgingkey
 [`connect`]: https://juullabs.github.io/kable/kable-core/com.juul.kable/-peripheral/connect.html
 [`descriptorOf`]: https://juullabs.github.io/kable/kable-core/com.juul.kable/descriptor-of.html
 [`disconnect`]: https://juullabs.github.io/kable/kable-core/com.juul.kable/-peripheral/disconnect.html

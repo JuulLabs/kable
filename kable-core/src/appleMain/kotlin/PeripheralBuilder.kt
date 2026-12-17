@@ -62,4 +62,14 @@ public actual class PeripheralBuilder internal actual constructor() {
     public actual var forceCharacteristicEqualityByUuid: Boolean = false
 
     public actual var writeWithoutResponseTimeout: Duration = defaultWriteWithoutResponseTimeout
+
+    /**
+     * Whether the system brings up the classic Bluetooth profiles of the peripheral (e.g. HFP) when
+     * connected over Bluetooth Low Energy, for a peripheral that supports Cross-Transport Key
+     * Derivation. Only supported on iOS, ignored on other Apple platforms.
+     *
+     * See [CBConnectPeripheralOptionEnableTransportBridgingKey](https://developer.apple.com/documentation/corebluetooth/cbconnectperipheraloptionenabletransportbridgingkey)
+     * for more details.
+     */
+    public var transportBridging: Boolean = false
 }
