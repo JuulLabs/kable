@@ -9,7 +9,7 @@ coroutines = "1.11.0"
 jna = "5.19.1"
 jvm-toolchain = "17"
 kotlin = "2.5.0"
-krayon = "0.24.0"
+krayon = "0.25.0"
 voyager = "2.2.21-1.10.3"
 
 [libraries]
