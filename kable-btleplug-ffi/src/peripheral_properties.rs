@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 /// ID is a UUID on Apple, a path on Linux, and a MAC address on Windows.
-#[derive(Clone, uniffi::Record)]
+#[derive(Clone, PartialEq, uniffi::Record)]
 pub struct PeripheralProperties {
     pub id: Arc<crate::peripheral_id::PeripheralId>,
     pub local_name: Option<String>,

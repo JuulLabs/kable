@@ -27,6 +27,8 @@ pub async fn scan(callbacks: Box<dyn ScanCallback>) -> CancellationHandle {
             .unwrap();
 
         rt.block_on(async move {
+            #[cfg(target_os = "linux")]
+            let mut last_emitted = std::collections::HashMap::new();
             loop {
                 tokio::select! {
                     _ = token.cancelled() => {
@@ -40,6 +42,15 @@ pub async fn scan(callbacks: Box<dyn ScanCallback>) -> CancellationHandle {
                             handle_event(&adapter, &*callbacks, id).await,
                         CentralEvent::DeviceUpdated(id) =>
                             handle_event(&adapter, &*callbacks, id).await,
+                        // btleplug's BlueZ backend never emits `DeviceUpdated`: a known device's
+                        // later advertisements arrive only as one event per changed property.
+                        // `ServicesAdvertisement` is left out because BlueZ also changes `UUIDs`
+                        // on GATT service resolution.
+                        #[cfg(target_os = "linux")]
+                        CentralEvent::RssiUpdate { id, .. }
+                        | CentralEvent::ManufacturerDataAdvertisement { id, .. }
+                        | CentralEvent::ServiceDataAdvertisement { id, .. } =>
+                            handle_update(&adapter, &*callbacks, &mut last_emitted, id).await,
                         // The system stops scanning when the adapter powers off (e.g. computer
                         // goes to sleep or Bluetooth is toggled off) and does not resume it when
                         // the adapter powers back on. Restart scanning so that this scan resumes
@@ -57,15 +68,35 @@ pub async fn scan(callbacks: Box<dyn ScanCallback>) -> CancellationHandle {
 }
 
 async fn handle_event(adapter: &Adapter, callbacks: &dyn ScanCallback, id: PeripheralId) {
+    if let Some(properties) = read_properties(adapter, id).await {
+        callbacks.update(properties).await;
+    }
+}
+
+/// One BlueZ signal can carry several changed properties, each arriving as its own event, and
+/// every one re-reads the same state: emit only when the properties differ from the last emission.
+#[cfg(target_os = "linux")]
+async fn handle_update(
+    adapter: &Adapter,
+    callbacks: &dyn ScanCallback,
+    last_emitted: &mut std::collections::HashMap<PeripheralId, PeripheralProperties>,
+    id: PeripheralId,
+) {
+    let Some(properties) = read_properties(adapter, id.clone()).await else {
+        return;
+    };
+    if last_emitted.get(&id) == Some(&properties) {
+        return;
+    }
+    last_emitted.insert(id, properties.clone());
+    callbacks.update(properties).await;
+}
+
+async fn read_properties(adapter: &Adapter, id: PeripheralId) -> Option<PeripheralProperties> {
     // The peripheral (or its properties) may no longer be available (e.g. the adapter powered off
     // after the event was emitted, clearing the adapter's peripherals). Skip the event rather than
     // panicking (which would break the scan's event loop).
-    let Ok(peripheral) = adapter.peripheral(&id).await else {
-        return;
-    };
-    let Ok(Some(properties)) = peripheral.properties().await else {
-        return;
-    };
-    let properties = PeripheralProperties::new(Arc::new(id.into()), properties);
-    callbacks.update(properties).await;
+    let peripheral = adapter.peripheral(&id).await.ok()?;
+    let properties = peripheral.properties().await.ok()??;
+    Some(PeripheralProperties::new(Arc::new(id.into()), properties))
 }
