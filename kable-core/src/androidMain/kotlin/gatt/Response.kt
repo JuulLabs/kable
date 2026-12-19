@@ -60,3 +60,15 @@ internal data class OnMtuChanged(
 ) : Response()
 
 internal object OnServiceChanged
+
+internal data class OnPhyUpdate(
+    val txPhy: Int,
+    val rxPhy: Int,
+    override val status: GattStatus,
+) : Response()
+
+internal data class OnPhyRead(
+    val txPhy: Int,
+    val rxPhy: Int,
+    override val status: GattStatus,
+) : Response()

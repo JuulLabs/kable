@@ -15,11 +15,41 @@ public abstract interface class com/juul/kable/AndroidPeripheral : com/juul/kabl
 	public abstract fun getAddress ()Ljava/lang/String;
 	public abstract fun getBluetoothDevice ()Landroid/bluetooth/BluetoothDevice;
 	public abstract fun getMtu ()Lkotlinx/coroutines/flow/StateFlow;
+	public abstract fun getPhy ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun getType ()Lcom/juul/kable/AndroidPeripheral$Type;
+	public abstract fun readPhy (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun refreshGattCache ()Z
 	public abstract fun requestConnectionPriority (Lcom/juul/kable/AndroidPeripheral$Priority;)Z
+	public abstract fun setPreferredPhy (Lcom/juul/kable/Phy;Lcom/juul/kable/Phy;Lcom/juul/kable/AndroidPeripheral$PhyOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun setPreferredPhy$default (Lcom/juul/kable/AndroidPeripheral;Lcom/juul/kable/Phy;Lcom/juul/kable/Phy;Lcom/juul/kable/AndroidPeripheral$PhyOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun write (Lcom/juul/kable/Characteristic;[BLcom/juul/kable/WriteType;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun write (Lcom/juul/kable/Descriptor;[BLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/juul/kable/AndroidPeripheral$ConnectionPhy {
+	public fun <init> (Lcom/juul/kable/Phy;Lcom/juul/kable/Phy;)V
+	public final fun component1 ()Lcom/juul/kable/Phy;
+	public final fun component2 ()Lcom/juul/kable/Phy;
+	public final fun copy (Lcom/juul/kable/Phy;Lcom/juul/kable/Phy;)Lcom/juul/kable/AndroidPeripheral$ConnectionPhy;
+	public static synthetic fun copy$default (Lcom/juul/kable/AndroidPeripheral$ConnectionPhy;Lcom/juul/kable/Phy;Lcom/juul/kable/Phy;ILjava/lang/Object;)Lcom/juul/kable/AndroidPeripheral$ConnectionPhy;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRx ()Lcom/juul/kable/Phy;
+	public final fun getTx ()Lcom/juul/kable/Phy;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/juul/kable/AndroidPeripheral$DefaultImpls {
+	public static synthetic fun setPreferredPhy$default (Lcom/juul/kable/AndroidPeripheral;Lcom/juul/kable/Phy;Lcom/juul/kable/Phy;Lcom/juul/kable/AndroidPeripheral$PhyOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/juul/kable/AndroidPeripheral$PhyOptions : java/lang/Enum {
+	public static final field NoPreferred Lcom/juul/kable/AndroidPeripheral$PhyOptions;
+	public static final field S2 Lcom/juul/kable/AndroidPeripheral$PhyOptions;
+	public static final field S8 Lcom/juul/kable/AndroidPeripheral$PhyOptions;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/juul/kable/AndroidPeripheral$PhyOptions;
+	public static fun values ()[Lcom/juul/kable/AndroidPeripheral$PhyOptions;
 }
 
 public final class com/juul/kable/AndroidPeripheral$Priority : java/lang/Enum {
