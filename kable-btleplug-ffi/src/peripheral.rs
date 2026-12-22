@@ -80,15 +80,13 @@ impl Peripheral {
                 .build()
                 .unwrap();
 
-            rt.block_on(async move {
-                loop {
-                    tokio::select! {
-                        _ = token.cancelled() => break,
-                        Some(notification) = notifications.next() =>
-                            callbacks.notification(notification.uuid.into(), notification.value).await
-                    }
+            rt.block_on(token.run_until_cancelled(async move {
+                while let Some(notification) = notifications.next().await {
+                    callbacks
+                        .notification(notification.uuid.into(), notification.value)
+                        .await;
                 }
-            });
+            }));
         });
 
         Ok(())
