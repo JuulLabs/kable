@@ -69,6 +69,10 @@ internal class CBPeripheralCoreBluetoothPeripheral(
     private val _state = MutableStateFlow<State>(State.Disconnected())
     override val state: StateFlow<State> = _state.asStateFlow()
 
+    // Must be initialized before `init`: `onBluetoothPoweredOff` can call `disconnect` (from another
+    // thread) as soon as it is registered.
+    private val connectAction = scope.sharedRepeatableAction(::establishConnection)
+
     init {
         onStateChanged { state ->
             _state.value = state
@@ -93,8 +97,6 @@ internal class CBPeripheralCoreBluetoothPeripheral(
             disconnect("Bluetooth powered off")
         }
     }
-
-    private val connectAction = scope.sharedRepeatableAction(::establishConnection)
 
     private val observers = Observers<NSData>(
         this,
