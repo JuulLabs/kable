@@ -136,6 +136,7 @@ internal class BtleplugPeripheral(
             } finally {
                 withContext(NonCancellable) {
                     _state.value = Disconnecting
+                    cancellationHandle.cancel()
                     taskScope.coroutineContext.job.cancelAndJoin()
                     ffi.disconnect()
                     _state.value = Disconnected()

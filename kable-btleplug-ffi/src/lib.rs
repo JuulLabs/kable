@@ -1,6 +1,8 @@
 use btleplug::api::{Central, CentralState};
 use btleplug::platform::Adapter;
 use btleplug::{api::Manager as _, platform::Manager};
+use std::sync::LazyLock;
+use tokio::runtime::{Builder, Runtime};
 use tokio::sync::OnceCell;
 
 uniffi::setup_scaffolding!();
@@ -22,8 +24,21 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 static ADAPTER: OnceCell<Adapter> = OnceCell::const_new();
 
+/// btleplug runs its background tasks (on Linux, the D-Bus connection) on whichever runtime creates
+/// the adapter, so that runtime must outlive every `Peripheral` and never be blocked by a callback.
+static ADAPTER_RUNTIME: LazyLock<Runtime> = LazyLock::new(|| {
+    Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap()
+});
+
 async fn get_adapter() -> Adapter {
-    ADAPTER.get_or_init(create_adapter).await.clone()
+    ADAPTER
+        .get_or_init(|| async { ADAPTER_RUNTIME.spawn(create_adapter()).await.unwrap() })
+        .await
+        .clone()
 }
 
 async fn create_adapter() -> Adapter {
