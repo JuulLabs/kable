@@ -4,9 +4,11 @@ import com.juul.kable.logs.Logging
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import platform.CoreBluetooth.CBCentralManager
+import platform.CoreBluetooth.CBCentralManagerDelegateProtocol
 import platform.CoreBluetooth.CBCharacteristic
 import platform.CoreBluetooth.CBCharacteristicWriteType
 import platform.CoreBluetooth.CBPeripheral
+import platform.CoreBluetooth.CBPeripheralDelegateProtocol
 import platform.Foundation.NSData
 import kotlin.concurrent.AtomicReference
 import kotlin.coroutines.CoroutineContext
@@ -47,7 +49,10 @@ public class CentralManager internal constructor(
 
     internal val dispatcher = QueueDispatcher(DISPATCH_QUEUE_LABEL)
     internal val delegate = CentralManagerDelegate()
-    private val cbCentralManager = CBCentralManager(delegate, dispatcher.dispatchQueue, options)
+
+    // `CBCentralManager` only holds a weak reference to its delegate, so we need to hold a strong one.
+    private val cbDelegate = delegateTrampoline<CBCentralManagerDelegateProtocol>(delegate)
+    private val cbCentralManager = CBCentralManager(cbDelegate, dispatcher.dispatchQueue, options)
 
     internal suspend fun scanForPeripheralsWithServices(
         services: List<Uuid>?,
@@ -82,8 +87,9 @@ public class CentralManager internal constructor(
         logging: Logging,
         options: Map<Any?, *>? = null,
     ): Connection {
+        val cbDelegate = delegateTrampoline<CBPeripheralDelegateProtocol>(delegate)
         withContext(dispatcher) {
-            peripheral.delegate = delegate
+            peripheral.delegate = cbDelegate
             cbCentralManager.connectPeripheral(peripheral, options)
         }
         return Connection(
@@ -91,6 +97,7 @@ public class CentralManager internal constructor(
             this,
             peripheral,
             delegate,
+            cbDelegate,
             state,
             services,
             disconnectTimeout,

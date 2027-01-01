@@ -34,6 +34,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.io.IOException
 import platform.CoreBluetooth.CBCharacteristic
 import platform.CoreBluetooth.CBPeripheral
+import platform.CoreBluetooth.CBPeripheralDelegateProtocol
 import platform.CoreBluetooth.CBService
 import platform.CoreBluetooth.CBUUID
 import kotlin.coroutines.CoroutineContext
@@ -46,6 +47,8 @@ internal class Connection(
     private val central: CentralManager,
     private val peripheral: CBPeripheral,
     private val delegate: PeripheralDelegate,
+    // `CBPeripheral` only holds a weak reference to its delegate, so we need to hold a strong one.
+    @Suppress("unused") private val cbDelegate: CBPeripheralDelegateProtocol,
     private val state: MutableStateFlow<State>,
     private val services: MutableStateFlow<List<PlatformDiscoveredService>?>,
     private val disconnectTimeout: Duration,
